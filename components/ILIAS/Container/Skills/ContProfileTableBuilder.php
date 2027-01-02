@@ -80,9 +80,11 @@ class ContProfileTableBuilder extends CommonTableBuilder
     protected function activeAction(string $action, array $data_row): bool
     {
         switch ($action) {
+            case "confirmDeleteSelectedLocalProfiles":
             case "confirmDeleteSingleLocalProfile":
             case "editProfile":
                 return ($data_row["profile_ref_id"] > 0);
+            case "confirmRemoveSelectedGlobalProfiles":
             case "confirmRemoveSingleGlobalProfile":
                 return ($data_row["profile_ref_id"] === 0);
         }
@@ -116,6 +118,14 @@ class ContProfileTableBuilder extends CommonTableBuilder
             ->singleAction(
                 "confirmRemoveSingleGlobalProfile",
                 $lng->txt("remove")
+            )
+            ->multiAction(
+                "confirmRemoveSelectedGlobalProfiles",
+                $lng->txt("remove")
+            )
+            ->multiAction(
+                "confirmDeleteSelectedLocalProfiles",
+                $lng->txt("delete")
             );
 
         return $table;
