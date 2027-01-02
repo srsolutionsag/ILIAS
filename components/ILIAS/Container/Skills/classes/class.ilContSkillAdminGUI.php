@@ -564,7 +564,7 @@ class ilContSkillAdminGUI
         $ctrl->redirect($this, "listProfiles");
     }
 
-    public function confirmRemoveSelectedGlobalProfiles(): void
+    public function confirmRemoveSelectedGlobalProfiles(?array $profile_ids = null): void
     {
         $lng = $this->lng;
         $ctrl = $this->ctrl;
@@ -573,7 +573,9 @@ class ilContSkillAdminGUI
 
         $tabs->activateSubTab("profiles");
 
-        if (empty($this->requested_profile_ids)) {
+        $profile_ids = $profile_ids ?? $this->requested_profile_ids;
+
+        if (empty($profile_ids)) {
             $this->tpl->setOnScreenMessage('info', $lng->txt("no_checkbox"), true);
             $ctrl->redirect($this, "listProfiles");
         } else {
@@ -583,7 +585,7 @@ class ilContSkillAdminGUI
             $cgui->setCancel($lng->txt("cancel"), "listProfiles");
             $cgui->setConfirm($lng->txt("remove"), "removeSelectedGlobalProfiles");
 
-            foreach ($this->requested_profile_ids as $i) {
+            foreach ($profile_ids as $i) {
                 if ($this->profile_service->lookupProfileRefId($i) > 0) {
                     $this->tpl->setOnScreenMessage('info', $lng->txt("cont_skill_removal_not_possible"), true);
                     $ctrl->redirect($this, "listProfiles");
@@ -602,6 +604,48 @@ class ilContSkillAdminGUI
 
         foreach ($this->requested_profile_ids as $id) {
             $this->profile_service->removeRoleFromProfile($id, $this->cont_member_role_id);
+        }
+
+        $this->tpl->setOnScreenMessage('success', $lng->txt("msg_obj_modified"), true);
+
+        $ctrl->redirect($this, "listProfiles");
+    }
+
+    public function confirmDeleteSelectedLocalProfiles(?array $profile_ids = null): void
+    {
+        $lng = $this->lng;
+        $ctrl = $this->ctrl;
+        $tpl = $this->tpl;
+        $tabs = $this->tabs;
+
+        $tabs->activateSubTab("profiles");
+        $profile_ids = $profile_ids ?? $this->requested_profile_ids;
+
+        if (empty($profile_ids)) {
+            $this->tpl->setOnScreenMessage('info', $lng->txt("no_checkbox"), true);
+            $ctrl->redirect($this, "listProfiles");
+        } else {
+            $cgui = new ilConfirmationGUI();
+            $cgui->setFormAction($ctrl->getFormAction($this));
+            $cgui->setHeaderText($lng->txt("cont_skill_really_delete_profiles_from_list"));
+            $cgui->setCancel($lng->txt("cancel"), "listProfiles");
+            $cgui->setConfirm($lng->txt("delete"), "deleteSelectedLocalProfiles");
+
+            foreach ($profile_ids as $i) {
+                $cgui->addItem("id[]", (string) $i, $this->profile_service->lookupProfileTitle($i));
+            }
+
+            $tpl->setContent($cgui->getHTML());
+        }
+    }
+
+    public function deleteSelectedLocalProfiles(): void
+    {
+        $lng = $this->lng;
+        $ctrl = $this->ctrl;
+
+        foreach ($this->requested_profile_ids as $id) {
+            $this->profile_service->deleteProfile($id);
         }
 
         $this->tpl->setOnScreenMessage('success', $lng->txt("msg_obj_modified"), true);
